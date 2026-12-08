@@ -5,11 +5,11 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { TabKey, VoiceShieldBottomNav } from '@/components/navigation/VoiceShieldBottomNav';
-import { HistoryPlaceholderView } from '@/features/dashboard/components/HistoryPlaceholderView';
-import { HomeDashboardView } from '@/features/dashboard/components/HomeDashboardView';
-import { InsightsPlaceholderView } from '@/features/dashboard/components/InsightsPlaceholderView';
-import { SettingsPlaceholderView } from '@/features/dashboard/components/SettingsPlaceholderView';
 import { BrandColors } from '@/constants/theme';
+import { HomeDashboardView } from '@/features/dashboard/components/HomeDashboardView';
+import { HistoryView } from '@/features/history/components/HistoryView';
+import { InsightsView } from '@/features/insights/components/InsightsView';
+import { SettingsView } from '@/features/settings/components/SettingsView';
 
 interface VoiceShieldMainShellProps {
   initialTab?: TabKey;
@@ -43,11 +43,11 @@ export const VoiceShieldMainShell: React.FC<VoiceShieldMainShellProps> = ({
       case 'home':
         return <HomeDashboardView onNavigateToTab={(tab) => setActiveTab(tab)} />;
       case 'history':
-        return <HistoryPlaceholderView onGoHome={() => setActiveTab('home')} />;
+        return <HistoryView onGoHome={() => setActiveTab('home')} />;
       case 'insights':
-        return <InsightsPlaceholderView onGoHome={() => setActiveTab('home')} />;
+        return <InsightsView onGoHome={() => setActiveTab('home')} />;
       case 'settings':
-        return <SettingsPlaceholderView onGoHome={() => setActiveTab('home')} />;
+        return <SettingsView onGoHome={() => setActiveTab('home')} />;
       default:
         return <HomeDashboardView onNavigateToTab={(tab) => setActiveTab(tab)} />;
     }

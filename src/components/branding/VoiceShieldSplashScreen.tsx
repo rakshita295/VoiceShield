@@ -281,7 +281,7 @@ export const VoiceShieldSplashScreen: React.FC<VoiceShieldSplashScreenProps> = (
             {/* Subtle Cybersecurity Verification Dot */}
             <View style={styles.securityBadge}>
               <View style={styles.securityPulseDot} />
-              <Text style={styles.securityBadgeText}>ENCRYPTED NEURAL ENGINE</Text>
+              <Text style={styles.securityBadgeText}>NEURAL VOICE DETECTION</Text>
             </View>
           </Animated.View>
         </View>

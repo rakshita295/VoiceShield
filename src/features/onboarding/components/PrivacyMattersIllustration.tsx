@@ -307,7 +307,7 @@ export const PrivacyMattersIllustration: React.FC<PrivacyMattersIllustrationProp
               fontSize="9"
               fontWeight="700"
               letterSpacing="1">
-              SECURE ON-DEVICE
+              USER-CONTROLLED
             </SvgText>
           </G>
         </Svg>

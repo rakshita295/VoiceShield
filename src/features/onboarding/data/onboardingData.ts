@@ -31,9 +31,9 @@ export const ONBOARDING_SLIDES: OnboardingSlide[] = [
     step: 3,
     title: 'Your Privacy Matters',
     description:
-      'Analyze audio securely on your device, with no unnecessary data sharing.',
+      'Audio is only sent to your configured VoiceShield server when you choose to verify it.',
     buttonText: 'Get Started',
-    tag: 'SECURE ARCHITECTURE',
+    tag: 'TRANSPARENT ANALYSIS',
   },
 ];
 

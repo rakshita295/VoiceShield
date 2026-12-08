@@ -5,11 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { MainAuthenticityCard } from '@/components/dashboard/MainAuthenticityCard';
-import { PlaceholderFeedbackModal } from '@/components/dashboard/PlaceholderFeedbackModal';
 import { QuickActionCards } from '@/components/dashboard/QuickActionCards';
 import { RecentAnalysesEmptyState } from '@/components/dashboard/RecentAnalysesEmptyState';
 import { WelcomeSection } from '@/components/dashboard/WelcomeSection';
 import { Spacing } from '@/constants/theme';
+import { DetectionResultModal } from '@/features/detection/components/DetectionResultModal';
+import { historyRecordToResponse } from '@/features/history/data/historyStore';
+import { useDetectionHistory } from '@/features/history/hooks/useDetectionHistory';
+import { DetectionHistoryRecord } from '@/types/detectionTypes';
 
 interface HomeDashboardViewProps {
   onNavigateToTab?: (tab: 'history' | 'insights' | 'settings') => void;
@@ -19,18 +22,20 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   onNavigateToTab,
 }) => {
   const insets = useSafeAreaInsets();
+  const {
+    records: historyRecords,
+    isLoading: isHistoryLoading,
+    error: historyError,
+  } = useDetectionHistory();
+  const [selectedHistoryRecord, setSelectedHistoryRecord] =
+    useState<DetectionHistoryRecord | null>(null);
 
-  // State for safe placeholder action modals
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalTitle, setModalTitle] = useState('');
-  const [modalMessage, setModalMessage] = useState('');
-  const [modalTag, setModalTag] = useState('UPCOMING PHASE');
-
-  const showPlaceholder = (title: string, message: string, tag = 'PHASE 4 PREVIEW') => {
-    setModalTitle(title);
-    setModalMessage(message);
-    setModalTag(tag);
-    setModalVisible(true);
+  const handleOpenSettings = () => {
+    if (onNavigateToTab) {
+      onNavigateToTab('settings');
+    } else {
+      router.push('/settings');
+    }
   };
 
   return (
@@ -46,15 +51,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         ]}
         showsVerticalScrollIndicator={false}>
         {/* SECTION A: Compact Premium Header */}
-        <DashboardHeader
-          onProfilePress={() =>
-            showPlaceholder(
-              'User Profile & Security',
-              'Profile customization and security auditing features will be available in future phases.',
-              'ACCOUNT & PROFILE'
-            )
-          }
-        />
+        <DashboardHeader onProfilePress={handleOpenSettings} />
 
         {/* SECTION B: Welcome Message */}
         <WelcomeSection />
@@ -70,29 +67,32 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           onUploadPress={() => router.push('/upload')}
         />
 
-        {/* SECTION E: Recent Analyses (Header + Honest Empty State) */}
+        {/* SECTION E: Recent Analyses (Live Persisted History + Honest Empty State) */}
         <RecentAnalysesEmptyState
+          records={historyRecords}
+          isLoading={isHistoryLoading}
+          error={historyError}
+          onSelectRecord={(rec) => setSelectedHistoryRecord(rec)}
           onViewAllPress={() => {
             if (onNavigateToTab) {
               onNavigateToTab('history');
-            } else {
-              showPlaceholder(
-                'Recent Analyses History',
-                'Your recorded scans will be displayed and queryable here once the storage layer is implemented.',
-                'HISTORY PREVIEW'
-              );
             }
           }}
         />
       </ScrollView>
 
-      {/* Safe Action Feedback Modal */}
-      <PlaceholderFeedbackModal
-        visible={modalVisible}
-        title={modalTitle}
-        message={modalMessage}
-        tag={modalTag}
-        onClose={() => setModalVisible(false)}
+      {/* Detail Modal for Tapped Recent History Item */}
+      <DetectionResultModal
+        visible={selectedHistoryRecord !== null}
+        status={selectedHistoryRecord ? 'success' : 'idle'}
+        result={
+          selectedHistoryRecord
+            ? historyRecordToResponse(selectedHistoryRecord)
+            : null
+        }
+        analyzedAtIso={selectedHistoryRecord?.analyzedAtIso}
+        error={null}
+        onClose={() => setSelectedHistoryRecord(null)}
       />
     </View>
   );
