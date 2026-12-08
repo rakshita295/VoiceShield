@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -29,6 +29,8 @@ import { useVoiceDetection } from '@/features/detection/hooks/useVoiceDetection'
 import { useVoicePlayer } from '@/features/recording/hooks/useVoicePlayer';
 import { AudioRecordingMeta } from '@/features/recording/types/recordingTypes';
 import { BrandColors, Spacing } from '@/constants/theme';
+import { useVoiceShieldDetector } from '@/features/detection/hooks/useVoiceShieldDetector';
+import { AuthenticityResultModal } from '@/features/detection/components/AuthenticityResultModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -56,6 +58,14 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
     cancel,
     reset,
   } = useVoiceDetection();
+  const [onnxModalVisible, setOnnxModalVisible] = useState(false);
+  const {
+    isAnalyzing: isOnnxAnalyzing,
+    result: onnxResult,
+    error: onnxError,
+    analyze: analyzeOnDevice,
+    reset: resetOnDevice,
+  } = useVoiceShieldDetector();
 
   // Audio player hook
   const { isPlaying, currentTime, duration, togglePlayPause, seekTo } =
@@ -68,6 +78,11 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
       mimeType: 'audio/x-m4a',
       source: 'recording',
     });
+  };
+
+  const handleOnDeviceAnalyzePress = async () => {
+    setOnnxModalVisible(true);
+    await analyzeOnDevice(recording.uri);
   };
 
   const analyzeBtnScale = useSharedValue(1);
@@ -277,13 +292,13 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
           </Text>
         </View>
 
-        {/* Primary Action: Verify Authenticity */}
+        {/* Primary Action: Verify Authenticity (FastAPI) */}
         <Animated.View
           entering={FadeInDown.delay(280).duration(450)}
           style={[styles.btnWrapper, animatedAnalyzeStyle]}>
           <Pressable
             onPress={handleAnalyzePress}
-            disabled={detectionStatus === 'analyzing'}
+            disabled={detectionStatus === 'analyzing' || isOnnxAnalyzing}
             onPressIn={() => (analyzeBtnScale.value = withTiming(0.96, { duration: 100 }))}
             onPressOut={() => (analyzeBtnScale.value = withTiming(1, { duration: 150 }))}
             style={styles.analyzeBtn}>
@@ -300,6 +315,27 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
               </Svg>
               <Text style={styles.analyzeBtnText}>Verify Voice Authenticity</Text>
             </LinearGradient>
+          </Pressable>
+        </Animated.View>
+
+        {/* Secondary On-Device Action: ONNX Offline Verification */}
+        <Animated.View
+          entering={FadeInDown.delay(320).duration(450)}
+          style={styles.onnxBtnWrapper}>
+          <Pressable
+            onPress={handleOnDeviceAnalyzePress}
+            disabled={detectionStatus === 'analyzing' || isOnnxAnalyzing}
+            style={styles.onnxBtn}>
+            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"
+                stroke={BrandColors.cyanAccent}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+            <Text style={styles.onnxBtnText}>Verify On-Device (ONNX)</Text>
           </Pressable>
         </Animated.View>
 
@@ -343,7 +379,7 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
         </Animated.View>
       </ScrollView>
 
-      {/* Real ML Detection Result Modal */}
+      {/* Real ML Detection Result Modal (FastAPI Backend) */}
       <DetectionResultModal
         visible={isModalVisible}
         status={detectionStatus}
@@ -352,6 +388,18 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
         onCancel={cancel}
         onRetry={retry}
         onClose={reset}
+      />
+
+      {/* On-Device VoiceShield Authenticity Verification Modal (ONNX) */}
+      <AuthenticityResultModal
+        visible={onnxModalVisible}
+        isLoading={isOnnxAnalyzing}
+        result={onnxResult}
+        error={onnxError}
+        onClose={() => {
+          setOnnxModalVisible(false);
+          resetOnDevice();
+        }}
       />
     </View>
   );
@@ -547,6 +595,26 @@ const styles = StyleSheet.create({
     fontSize: 16.5,
     fontWeight: '800',
     letterSpacing: 0.6,
+  },
+  onnxBtnWrapper: {
+    width: '100%',
+    marginTop: Spacing.three,
+  },
+  onnxBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 14,
+    backgroundColor: 'rgba(0, 217, 255, 0.08)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 217, 255, 0.35)',
+  },
+  onnxBtnText: {
+    color: BrandColors.cyanAccent,
+    fontSize: 14.5,
+    fontWeight: '700',
   },
   secondaryActionsRow: {
     flexDirection: 'row',
