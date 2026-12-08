@@ -5,6 +5,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
+import { File } from 'expo-file-system';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getRecordingOptions, DEFAULT_AUDIO_CONFIG } from '@/features/recording/data/recordingConfig';
@@ -204,13 +205,47 @@ export function useVoiceRecorder() {
     }
   }, [stage, pauseTimer, audioRecorder, elapsedMs, recordingState, resetTimer]);
 
-  // Discard and reset back to idle
-  const discardRecording = useCallback(() => {
+  // Safely remove a cached local recording file from device storage
+  const deleteCachedFile = useCallback((uri?: string | null) => {
+    if (!uri) return;
+    try {
+      const normalized = uri.startsWith('/') ? `file://${uri}` : uri;
+      if (!normalized.startsWith('file://')) return;
+      const file = new File(normalized);
+      if (file.exists) {
+        file.delete();
+      }
+    } catch {
+      // Safe fallback if file was already removed or inaccessible
+    }
+  }, []);
+
+  // Discard, remove cached file(s) from device storage, and reset back to idle
+  const discardRecording = useCallback(async () => {
+    const uriToDelete = lastRecording?.uri ?? null;
+    const recorderUriBeforeStop = audioRecorder.uri ?? null;
+
+    if (stage === 'recording' || stage === 'paused') {
+      try {
+        await audioRecorder.stop();
+      } catch {
+        // Ignore stop errors while discarding an aborted recording session
+      }
+    }
+
+    const recorderUriAfterStop = audioRecorder.uri ?? null;
+    const uniqueUris = new Set<string>(
+      [uriToDelete, recorderUriBeforeStop, recorderUriAfterStop].filter(
+        (u): u is string => Boolean(u)
+      )
+    );
+    uniqueUris.forEach((uri) => deleteCachedFile(uri));
+
     resetTimer();
     setLastRecording(null);
     setErrorMessage(null);
     setStage('idle');
-  }, [resetTimer]);
+  }, [stage, lastRecording, audioRecorder, deleteCachedFile, resetTimer]);
 
   // Watch for system interruptions
   useEffect(() => {

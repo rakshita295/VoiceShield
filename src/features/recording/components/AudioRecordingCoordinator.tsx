@@ -40,8 +40,8 @@ export const AudioRecordingCoordinator: React.FC = () => {
             {
               text: 'Discard',
               style: 'destructive',
-              onPress: () => {
-                discardRecording();
+              onPress: async () => {
+                await discardRecording();
                 router.replace('/');
               },
             },
@@ -51,8 +51,9 @@ export const AudioRecordingCoordinator: React.FC = () => {
       }
 
       if (stage === 'preview') {
-        discardRecording();
-        router.replace('/');
+        void discardRecording().finally(() => {
+          router.replace('/');
+        });
         return true;
       }
 

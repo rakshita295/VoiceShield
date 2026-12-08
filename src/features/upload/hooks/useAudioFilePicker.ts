@@ -58,7 +58,7 @@ export function useAudioFilePicker() {
       setIsValidating(true);
 
       const result = await DocumentPicker.getDocumentAsync({
-        type: ['audio/*'],
+        type: ['audio/*', 'application/ogg'],
         copyToCacheDirectory: true,
         multiple: false,
       });
@@ -101,13 +101,15 @@ export function useAudioFilePicker() {
       const isKnownExtension = SUPPORTED_AUDIO_FORMATS.some(
         (fmt) => fmt.extension === extension
       );
-      const isAudioMime = asset.mimeType?.startsWith('audio/') ?? false;
+      const isAudioMime =
+        (asset.mimeType?.startsWith('audio/') ?? false) ||
+        asset.mimeType === 'application/ogg';
 
       if (!isKnownExtension && !isAudioMime) {
         const error: UploadValidationError = {
           code: 'UNSUPPORTED_FORMAT',
           title: 'Unsupported Audio Format',
-          message: `The file format "${extension || 'unknown'}" is not supported. Supported audio formats: WAV, MP3, M4A, AAC, FLAC, and OGG.`,
+          message: `The file format "${extension || 'unknown'}" is not supported. Supported audio formats: WAV, MP3, M4A, AAC, FLAC, OGG, and OPUS.`,
         };
         setValidationError(error);
         setIsValidating(false);
@@ -144,7 +146,7 @@ export function useAudioFilePicker() {
         const error: UploadValidationError = {
           code: 'DURATION_TOO_LONG',
           title: 'Audio Too Long',
-          message: `The selected audio (${Math.round(duration / 60)} minutes) exceeds the 5-minute maximum window for on-device voice analysis.`,
+          message: `The selected audio (${Math.round(duration / 60)} minutes) exceeds the 5-minute maximum limit for voice analysis.`,
         };
         setValidationError(error);
         setIsValidating(false);

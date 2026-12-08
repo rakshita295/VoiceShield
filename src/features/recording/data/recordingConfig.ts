@@ -25,7 +25,7 @@ export const DEFAULT_AUDIO_CONFIG: AudioRecordingConfig = {
   numberOfChannels: 1, // Mono preferred for voice speech analysis
   bitRate: 128000,
   isMeteringEnabled: true,
-  formatDescription: 'AAC Mono • 44.1 kHz • 128 kbps (Local On-Device)',
+  formatDescription: 'AAC Mono • 44.1 kHz • 128 kbps',
 };
 
 /**

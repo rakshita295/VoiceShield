@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Alert,
   Dimensions,
@@ -18,15 +18,17 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, {
   Defs,
-  LinearGradient as SvgLinearGradient,
   Path,
   Rect,
   Stop,
+  LinearGradient as SvgLinearGradient,
 } from 'react-native-svg';
 
+import { BrandColors, Spacing } from '@/constants/theme';
+import { DetectionResultModal } from '@/features/detection/components/DetectionResultModal';
+import { useVoiceDetection } from '@/features/detection/hooks/useVoiceDetection';
 import { useVoicePlayer } from '@/features/recording/hooks/useVoicePlayer';
 import { UploadedAudioMeta } from '@/features/upload/types/uploadTypes';
-import { BrandColors, Spacing } from '@/constants/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -44,11 +46,29 @@ export const UploadedAudioPreviewScreen: React.FC<UploadedAudioPreviewScreenProp
   onDone,
 }) => {
   const insets = useSafeAreaInsets();
-  const [showAiModal, setShowAiModal] = useState(false);
+  const {
+    status: detectionStatus,
+    result: detectionResult,
+    error: detectionError,
+    isModalVisible,
+    analyze,
+    retry,
+    cancel,
+    reset,
+  } = useVoiceDetection();
 
   // Audio player hook using expo-audio
   const { isPlaying, currentTime, duration, togglePlayPause, seekTo } =
     useVoicePlayer(audioMeta.uri);
+
+  const handleAnalyzePress = () => {
+    analyze({
+      uri: audioMeta.uri,
+      fileName: audioMeta.fileName,
+      mimeType: audioMeta.mimeType,
+      source: 'upload',
+    });
+  };
 
   const analyzeBtnScale = useSharedValue(1);
   const replaceBtnScale = useSharedValue(1);
@@ -129,7 +149,7 @@ export const UploadedAudioPreviewScreen: React.FC<UploadedAudioPreviewScreenProp
           style={styles.headingSection}>
           <Text style={styles.previewHeading}>File Ready for Analysis</Text>
           <Text style={styles.previewSubtext}>
-            The selected audio has been verified and loaded into local sandbox memory.
+            The selected audio has been verified and is ready to send to the configured VoiceShield server.
           </Text>
         </Animated.View>
 
@@ -237,12 +257,12 @@ export const UploadedAudioPreviewScreen: React.FC<UploadedAudioPreviewScreenProp
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Storage:</Text>
             <Text style={[styles.metaValue, { color: BrandColors.cyanAccent }]}>
-              Local Cache Sandbox
+              App Cache (Sent on Verify)
             </Text>
           </View>
         </Animated.View>
 
-        {/* On-Device Privacy Guarantee */}
+        {/* Server Transmission Privacy Notice */}
         <View style={styles.privacyNoteBox}>
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
             <Path
@@ -254,7 +274,7 @@ export const UploadedAudioPreviewScreen: React.FC<UploadedAudioPreviewScreenProp
             />
           </Svg>
           <Text style={styles.privacyNoteText}>
-            100% On-Device • No Cloud Uploads • Private Audio Verification
+            Tapping Verify sends this audio to your configured VoiceShield server for ML analysis.
           </Text>
         </View>
 
@@ -263,7 +283,8 @@ export const UploadedAudioPreviewScreen: React.FC<UploadedAudioPreviewScreenProp
           entering={FadeInDown.delay(280).duration(450)}
           style={[styles.btnWrapper, animatedAnalyzeStyle]}>
           <Pressable
-            onPress={() => setShowAiModal(true)}
+            onPress={handleAnalyzePress}
+            disabled={detectionStatus === 'analyzing'}
             onPressIn={() => (analyzeBtnScale.value = withTiming(0.96, { duration: 100 }))}
             onPressOut={() => (analyzeBtnScale.value = withTiming(1, { duration: 150 }))}
             style={styles.analyzeBtn}>
@@ -323,30 +344,16 @@ export const UploadedAudioPreviewScreen: React.FC<UploadedAudioPreviewScreenProp
         </Animated.View>
       </ScrollView>
 
-      {/* Phase 5 AI Modal Preview */}
-      {showAiModal && (
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalIconBox}>
-              <Svg width={32} height={32} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
-                  stroke={BrandColors.cyanAccent}
-                  strokeWidth="2"
-                />
-                <Path d="M9 12L11 14L15 10" stroke={BrandColors.cyanAccent} strokeWidth="2" />
-              </Svg>
-            </View>
-            <Text style={styles.modalTitle}>AI Verification Pipeline</Text>
-            <Text style={styles.modalBody}>
-              The uploaded audio file is verified and ready. In Phase 5, this audio will be preprocessed to match our custom neural model requirements and evaluated locally on your device for AI voice manipulation.
-            </Text>
-            <Pressable onPress={() => setShowAiModal(false)} style={styles.modalCloseBtn}>
-              <Text style={styles.modalCloseText}>Got It</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
+      {/* Real ML Detection Result Modal */}
+      <DetectionResultModal
+        visible={isModalVisible}
+        status={detectionStatus}
+        result={detectionResult}
+        error={detectionError}
+        onCancel={cancel}
+        onRetry={retry}
+        onClose={reset}
+      />
     </View>
   );
 };

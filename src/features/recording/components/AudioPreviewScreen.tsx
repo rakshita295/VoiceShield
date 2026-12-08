@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Alert,
   Dimensions,
@@ -17,15 +17,15 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, {
-  Circle,
   Defs,
-  Line,
   LinearGradient as SvgLinearGradient,
   Path,
   Rect,
   Stop,
 } from 'react-native-svg';
 
+import { DetectionResultModal } from '@/features/detection/components/DetectionResultModal';
+import { useVoiceDetection } from '@/features/detection/hooks/useVoiceDetection';
 import { useVoicePlayer } from '@/features/recording/hooks/useVoicePlayer';
 import { AudioRecordingMeta } from '@/features/recording/types/recordingTypes';
 import { BrandColors, Spacing } from '@/constants/theme';
@@ -46,11 +46,29 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
   onDone,
 }) => {
   const insets = useSafeAreaInsets();
-  const [showAiModal, setShowAiModal] = useState(false);
+  const {
+    status: detectionStatus,
+    result: detectionResult,
+    error: detectionError,
+    isModalVisible,
+    analyze,
+    retry,
+    cancel,
+    reset,
+  } = useVoiceDetection();
 
   // Audio player hook
   const { isPlaying, currentTime, duration, togglePlayPause, seekTo } =
     useVoicePlayer(recording.uri);
+
+  const handleAnalyzePress = () => {
+    analyze({
+      uri: recording.uri,
+      fileName: recording.fileName,
+      mimeType: 'audio/x-m4a',
+      source: 'recording',
+    });
+  };
 
   const analyzeBtnScale = useSharedValue(1);
   const reRecordScale = useSharedValue(1);
@@ -234,7 +252,7 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Storage:</Text>
             <Text style={[styles.metaValue, { color: BrandColors.cyanAccent }]}>
-              Secure Local Sandbox
+              App Cache (Sent on Verify)
             </Text>
           </View>
           <View style={styles.metaRow}>
@@ -243,7 +261,7 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
           </View>
         </Animated.View>
 
-        {/* On-Device Privacy Note */}
+        {/* Server Transmission Privacy Notice */}
         <View style={styles.privacyNoteBox}>
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
             <Path
@@ -255,7 +273,7 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
             />
           </Svg>
           <Text style={styles.privacyNoteText}>
-            100% On-Device • Encrypted Local Storage • No Server Uploads
+            Tapping Verify sends this audio to your configured VoiceShield server for ML analysis.
           </Text>
         </View>
 
@@ -264,7 +282,8 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
           entering={FadeInDown.delay(280).duration(450)}
           style={[styles.btnWrapper, animatedAnalyzeStyle]}>
           <Pressable
-            onPress={() => setShowAiModal(true)}
+            onPress={handleAnalyzePress}
+            disabled={detectionStatus === 'analyzing'}
             onPressIn={() => (analyzeBtnScale.value = withTiming(0.96, { duration: 100 }))}
             onPressOut={() => (analyzeBtnScale.value = withTiming(1, { duration: 150 }))}
             style={styles.analyzeBtn}>
@@ -324,30 +343,16 @@ export const AudioPreviewScreen: React.FC<AudioPreviewScreenProps> = ({
         </Animated.View>
       </ScrollView>
 
-      {/* Phase 5 AI Modal Preview */}
-      {showAiModal && (
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalIconBox}>
-              <Svg width={32} height={32} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
-                  stroke={BrandColors.cyanAccent}
-                  strokeWidth="2"
-                />
-                <Path d="M9 12L11 14L15 10" stroke={BrandColors.cyanAccent} strokeWidth="2" />
-              </Svg>
-            </View>
-            <Text style={styles.modalTitle}>AI Verification Pipeline</Text>
-            <Text style={styles.modalBody}>
-              The audio recording is safely stored locally. In Phase 5, this audio sample will be fed directly into our on-device ONNX deepfake detection engine to compute synthetic voice probability, spectral anomalies, and acoustic authenticity scores.
-            </Text>
-            <Pressable onPress={() => setShowAiModal(false)} style={styles.modalCloseBtn}>
-              <Text style={styles.modalCloseText}>Got It</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
+      {/* Real ML Detection Result Modal */}
+      <DetectionResultModal
+        visible={isModalVisible}
+        status={detectionStatus}
+        result={detectionResult}
+        error={detectionError}
+        onCancel={cancel}
+        onRetry={retry}
+        onClose={reset}
+      />
     </View>
   );
 };

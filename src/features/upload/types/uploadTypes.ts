@@ -38,6 +38,7 @@ export const SUPPORTED_AUDIO_FORMATS: SupportedAudioFormat[] = [
   { extension: '.aac', label: 'AAC', mimeType: 'audio/aac', description: 'Advanced Audio Coding' },
   { extension: '.flac', label: 'FLAC', mimeType: 'audio/flac', description: 'Lossless Free Audio (ASVspoof standard)' },
   { extension: '.ogg', label: 'OGG', mimeType: 'audio/ogg', description: 'Ogg Vorbis voice recording' },
+  { extension: '.opus', label: 'OPUS', mimeType: 'audio/opus', description: 'Ogg Opus voice recording / voice note' },
 ];
 
 export const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB max

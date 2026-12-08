@@ -226,7 +226,7 @@ export const AudioUploadCoordinator: React.FC = () => {
             <View style={styles.limitRow}>
               <Text style={styles.limitLabel}>Processing Mode:</Text>
               <Text style={[styles.limitVal, { color: BrandColors.cyanAccent }]}>
-                100% Local On-Device
+                Configured VoiceShield Server
               </Text>
             </View>
           </View>

@@ -289,9 +289,9 @@ export const RecordAudioScreen: React.FC<RecordAudioScreenProps> = ({
             <Text style={styles.configValue}>Mono (1-ch Speech Optimized)</Text>
           </View>
           <View style={styles.configRow}>
-            <Text style={styles.configLabel}>Privacy Guarantee:</Text>
+            <Text style={styles.configLabel}>Analysis Backend:</Text>
             <Text style={[styles.configValue, { color: BrandColors.cyanAccent }]}>
-              100% Local On-Device
+              Configured VoiceShield Server
             </Text>
           </View>
         </Animated.View>
